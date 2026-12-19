@@ -119,6 +119,7 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [yandex, setYandex] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState("Выберите точку на карте или используйте своё местоположение.");
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState(false);
@@ -140,10 +141,30 @@ function App() {
   const pick = point => { setCenter(point); setMessage(`Точка выбрана: ${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}. Нажмите «Искать здесь».`); };
 
   const locate = () => {
-    if (!navigator.geolocation) { setMessage("Браузер не поддерживает определение местоположения."); return; }
+    if (!navigator.geolocation) {
+      setMessage("Этот браузер не поддерживает геолокацию. Выберите точку непосредственно на карте.");
+      return;
+    }
+    setLocating(true);
+    setMessage("Определяем ваше местоположение…");
     navigator.geolocation.getCurrentPosition(
-      pos => { const point = { lat: pos.coords.latitude, lon: pos.coords.longitude }; setCenter(point); search(point); },
-      () => setMessage("Не удалось получить местоположение. Разрешите доступ к геопозиции в браузере.")
+      pos => {
+        const point = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setCenter(point);
+        setLocating(false);
+        setMessage("Местоположение определено. Ищем площадки рядом…");
+        search(point);
+      },
+      error => {
+        setLocating(false);
+        const reason = error.code === 1
+          ? "Доступ к геопозиции запрещён. Разрешите его для этого сайта в настройках браузера."
+          : error.code === 2
+            ? "Браузер не смог определить координаты. Проверьте службы геолокации устройства."
+            : "Время ожидания геолокации истекло. Попробуйте ещё раз или выберите точку на карте.";
+        setMessage(reason);
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
     );
   };
 
@@ -160,7 +181,7 @@ function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="brand-mark">S</span><span>SPORTS<span className="brand-light">MAP</span><small>RUSSIA · ACTIVE CITY GUIDE</small></span></a>
-        <div className="top-actions"><span className="live-dot"></span><span>Карта спортивной инфраструктуры</span><button className="location-btn" onClick={locate}>◎ Моё местоположение</button></div>
+        <div className="top-actions"><span className="live-dot"></span><span>Карта спортивной инфраструктуры</span><button className="location-btn" onClick={locate} disabled={locating || loading}>{locating ? "Определяем…" : "◎ Моё местоположение"}</button></div>
       </header>
 
       <section className="hero">
