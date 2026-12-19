@@ -28,7 +28,7 @@ function classify(tags = {}) {
 
 function formatSurface(value) {
   const map = { asphalt: "Асфальт", concrete: "Бетон", grass: "Газон", artificial_turf: "Искусственная трава", tartan: "Резиновое покрытие", dirt: "Грунт", sand: "Песок", wood: "Дерево" };
-  return map[value] || value || "Не указано";
+  return map[value] || value || "—";
 }
 
 function normalize(element) {
@@ -45,10 +45,10 @@ function normalize(element) {
     address: [tags["addr:street"], tags["addr:housenumber"], tags["addr:city"]].filter(Boolean).join(", "),
     sport: tags.sport || (type === "football" ? "Футбол" : type === "basketball" ? "Баскетбол" : "Общая физическая подготовка"),
     surface: formatSurface(tags.surface),
-    indoor: tags.indoor === "yes" || tags.covered === "yes" || tags.building === "sports_hall",
-    access: tags.access || "unknown",
+    indoor: tags.indoor === "yes" || tags.covered === "yes" || tags.building === "sports_hall" ? true : tags.indoor === "no" || tags.covered === "no" ? false : null,
+    access: tags.access || "",
     opening: tags.opening_hours || "",
-    format: tags.sport === "soccer" || type === "football" ? "Мини-футбол или тренировки (точный формат не указан)" : type === "basketball" ? "Баскетбол; число игроков зависит от разметки" : "Общая физическая подготовка / свободные занятия"
+    format: tags["sport:format"] || "—"
   };
 }
 
@@ -175,7 +175,7 @@ function App() {
   };
 
   const typeLabel = type => TYPES.find(t => t.id === type)?.label || "Спортивная площадка";
-  const accessLabel = value => value === "yes" ? "Доступ открыт" : value === "private" ? "Частная территория" : value === "customers" ? "Для посетителей организации" : "Условия доступа не указаны";
+  const accessLabel = value => value === "yes" ? "Доступ открыт" : value === "private" ? "Частная территория" : value === "customers" ? "Для посетителей организации" : value === "no" ? "Доступ закрыт" : "—";
 
   return (
     <main className="app-shell">
@@ -222,10 +222,10 @@ function App() {
           {selected && <div className="detail-card">
             <button className="close-detail" onClick={() => {setSelected(null);setYandex(null);}}>×</button>
             <div className="eyebrow">КАРТОЧКА ОБЪЕКТА</div><h3>{selected.name}</h3><div className="detail-type">{typeLabel(selected.type)}</div>
-            <div className="detail-grid"><div><small>ВИД СПОРТА</small><b>{selected.sport}</b></div><div><small>ФОРМАТ</small><b>{selected.format}</b></div><div><small>ПОКРЫТИЕ</small><b>{selected.surface}</b></div><div><small>ПОМЕЩЕНИЕ</small><b>{selected.indoor ? "Закрытое" : "Открытое"}</b></div><div><small>ДОСТУП</small><b>{accessLabel(selected.access)}</b></div><div><small>АДРЕС</small><b>{selected.address || "Не указан"}</b></div></div>
-            <div className="hours-box"><span>◷</span><div><b>Время работы · Яндекс Карты</b>{yandex?.status === "loading" && <small>Проверяем информацию…</small>}{yandex?.status === "ok" && <small>{yandex.hours || "Расписание не указано"}{yandex.address ? ` · ${yandex.address}` : ""}</small>}{yandex?.status === "no-key" && <small>Для автоматического получения расписания добавьте API-ключ Яндекса. <a href={`https://yandex.ru/maps/?text=${encodeURIComponent(selected.name + " " + selected.lat + "," + selected.lon)}`} target="_blank" rel="noreferrer">Открыть в Яндекс Картах ↗</a></small>}{yandex?.status === "not-found" && <small>Организация не найдена в Яндекс Картах. Время работы не подтверждено.</small>}{yandex?.status === "error" && <small>Не удалось получить расписание. Проверьте объект в Яндекс Картах.</small>}</div></div>
-            <div className="detail-foot">Ограждение: {selected.tags.fence || "Данные не указаны"} · Координаты: {selected.lat.toFixed(5)}, {selected.lon.toFixed(5)}</div>
-            <a className="yandex-link" href={`https://yandex.ru/maps/?text=${encodeURIComponent(selected.name + " " + selected.lat + "," + selected.lon)}`} target="_blank" rel="noreferrer">Проверить объект в Яндекс Картах ↗</a>
+            <div className="detail-grid"><div><small>ВИД СПОРТА</small><b>{selected.sport}</b></div><div><small>ФОРМАТ</small><b>{selected.format}</b></div><div><small>ПОКРЫТИЕ</small><b>{selected.surface}</b></div><div><small>ПОМЕЩЕНИЕ</small><b>{selected.indoor === true ? "Закрытое" : selected.indoor === false ? "Открытое" : "—"}</b></div><div><small>ДОСТУП</small><b>{accessLabel(selected.access)}</b></div><div><small>АДРЕС</small><b>{selected.address || "—"}</b></div></div>
+            <div className="hours-box"><span>◷</span><div><b>Время работы</b>{yandex?.status === "loading" && <small>Загружаем расписание…</small>}{yandex?.status === "ok" && <small>{yandex.hours || "—"}</small>}{(!yandex || ["no-key", "not-found", "error"].includes(yandex.status)) && <small>—</small>}</div></div>
+            <div className="detail-foot">Ограждение: {selected.tags.fence || "—"} · Координаты: {selected.lat.toFixed(5)}, {selected.lon.toFixed(5)}</div>
+            
           </div>}
           <div className="map-legend"><span><i className="legend-dot green"></i> Футбол</span><span><i className="legend-dot orange"></i> Баскетбол</span><span><i className="legend-dot blue"></i> Другие</span></div>
         </div>
