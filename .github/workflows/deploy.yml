@@ -28,6 +28,8 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build website
+        env:
+          VITE_YANDEX_SEARCH_API_KEY: ${{ vars.VITE_YANDEX_SEARCH_API_KEY }}
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
